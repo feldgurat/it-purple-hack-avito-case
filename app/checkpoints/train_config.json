@@ -1,0 +1,20 @@
+{
+  "backbone": "cointegrated/rubert-tiny2",
+  "max_len": 512,
+  "label_mc_ids": [
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111
+  ],
+  "folds": 5,
+  "epochs": 6,
+  "batch_size": 16,
+  "lr": 0.0001
+}

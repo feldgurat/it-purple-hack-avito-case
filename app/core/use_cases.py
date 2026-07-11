@@ -5,14 +5,7 @@ Application layer: use cases (orchestration).
 import time
 from dataclasses import dataclass
 
-from core.domain import (
-    AdListing,
-    AnalysisResult,
-    ICategoryDetector,
-    ISplitDecider,
-    ISplitCategoryDetector,
-    IDraftGenerator,
-)
+from core.domain import AdListing, AnalysisResult, IAdAnalyzer, IDraftGenerator
 
 
 @dataclass
@@ -22,56 +15,28 @@ class AnalysisResponse:
 
 
 class AnalyzeAdUseCase:
-    """
-    Основной сценарий: анализ объявления.
+    """Анализ объявления: предсказание категорий/сплита + генерация черновиков."""
 
-    Оркестрирует детекцию категорий, решение о сплите,
-    определение категорий для сплита и генерацию черновиков.
-    """
-
-    def __init__(
-        self,
-        detector: ICategoryDetector,
-        split_decider: ISplitDecider,
-        split_category_detector: ISplitCategoryDetector,
-        draft_generator: IDraftGenerator,
-    ):
-        self._detector = detector
-        self._split_decider = split_decider
-        self._split_category_detector = split_category_detector
+    def __init__(self, analyzer: IAdAnalyzer, draft_generator: IDraftGenerator):
+        self._analyzer = analyzer
         self._draft_generator = draft_generator
 
     def execute(self, ad: AdListing) -> AnalysisResponse:
         start = time.perf_counter()
 
-        # 1. Определить микрокатегории в тексте
-        detected_mc_ids = self._detector.detect(ad)
+        prediction = self._analyzer.analyze(ad)
 
-        # 2. Решить, нужно ли делить
-        should_split, confidence = self._split_decider.should_split(ad, detected_mc_ids)
-
-        # 3. Если нужно делить — определить для каких категорий
-        split_mc_ids = []
         drafts = []
-
-        if should_split and detected_mc_ids:
-            split_mc_ids = self._split_category_detector.detect_split_categories(
-                ad, detected_mc_ids
-            )
-
-            # 4. Сгенерировать черновики
-            if split_mc_ids:
-                drafts = self._draft_generator.generate(ad, split_mc_ids)
-
-        elapsed = time.perf_counter() - start
+        if prediction.should_split and prediction.split_mc_ids:
+            drafts = self._draft_generator.generate(ad, prediction.split_mc_ids)
 
         return AnalysisResponse(
             result=AnalysisResult(
-                detected_mc_ids=detected_mc_ids,
-                should_split=should_split,
-                split_mc_ids=split_mc_ids,
+                detected_mc_ids=prediction.detected_mc_ids,
+                should_split=prediction.should_split,
+                split_mc_ids=prediction.split_mc_ids,
                 drafts=drafts,
-                confidence=confidence,
+                confidence=prediction.confidence,
             ),
-            elapsed_seconds=round(elapsed, 3),
+            elapsed_seconds=round(time.perf_counter() - start, 3),
         )

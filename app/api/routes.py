@@ -12,6 +12,7 @@ from api.schemas import (
     HealthResponse,
 )
 from api.dependencies import get_use_case, get_categories
+from core.config import get_settings
 from core.domain import AdListing, MicroCategory
 from core.use_cases import AnalyzeAdUseCase
 
@@ -78,5 +79,5 @@ async def health():
     return HealthResponse(
         status="ok",
         detector_loaded=True,
-        llm_available=True,
+        llm_available=bool(get_settings().llm_api_key),
     )

@@ -1,1 +1,10 @@
 .DS_Store
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# Артефакты обучения (веса не храним в git; пороги/коэффициенты — храним)
+app/checkpoints/fold*.pt
+app/checkpoints/oof.npz
+app/checkpoints/kw_features.npz

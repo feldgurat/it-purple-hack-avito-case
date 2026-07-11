@@ -22,12 +22,26 @@ class AdListing:
     title: str
     description: str
 
+    @property
+    def full_text(self) -> str:
+        return f"{self.title}\n{self.description}".strip()
+
 
 @dataclass(frozen=True)
 class Draft:
     mc_id: int
     mc_title: str
     text: str
+
+
+@dataclass(frozen=True)
+class AdPrediction:
+    """Результат анализа: категории + решение о сплите (одна модель, один проход)."""
+
+    detected_mc_ids: list[int]
+    should_split: bool
+    split_mc_ids: list[int]
+    confidence: float
 
 
 @dataclass
@@ -41,28 +55,11 @@ class AnalysisResult:
 
 # ── Ports (abstract interfaces) ────────────────────────────────────────────────
 
-class ICategoryDetector(ABC):
-    """Определяет какие микрокатегории присутствуют в тексте."""
+class IAdAnalyzer(ABC):
+    """Определяет категории в тексте и необходимость сплита."""
 
     @abstractmethod
-    def detect(self, ad: AdListing) -> list[int]:
-        ...
-
-
-class ISplitDecider(ABC):
-    """Решает, нужно ли создавать отдельные черновики."""
-
-    @abstractmethod
-    def should_split(self, ad: AdListing, detected_mc_ids: list[int]) -> tuple[bool, float | None]:
-        """Возвращает (решение, confidence)."""
-        ...
-
-
-class ISplitCategoryDetector(ABC):
-    """Определяет для каких микрокатегорий создавать черновики."""
-
-    @abstractmethod
-    def detect_split_categories(self, ad: AdListing, detected_mc_ids: list[int]) -> list[int]:
+    def analyze(self, ad: AdListing) -> AdPrediction:
         ...
 
 
